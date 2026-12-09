@@ -4379,7 +4379,7 @@ See you!
 
 ![](/images/meetup-34-prompt-quiz.png)
 
-> Concurrency is not parallelism as mural painting -- [Stable Diffusion](https://stablediffusionweb.com/)
+> Concurrency is not parallelism as mural painting -- [Stable Diffusion](https://yeri.ai/)
 
 
 
@@ -4514,7 +4514,7 @@ See you!
 
 ![](/images/cgoisnotgo.png)
 
-> "[cgo is not go](https://go-proverbs.github.io/)" as mural painting -- [Stable Diffusion](https://stablediffusionweb.com/)
+> "[cgo is not go](https://go-proverbs.github.io/)" as mural painting -- [Stable Diffusion](https://yeri.ai/)
 
 
 
@@ -4674,7 +4674,7 @@ See you!
 
 ![](/images/36-complexity-14.jpg)
 
-> "declarative infrastructure" as futurist painting -- [Stable Diffusion](https://stablediffusionweb.com/)
+> "declarative infrastructure" as futurist painting -- [Stable Diffusion](https://yeri.ai/)
 
 
 
