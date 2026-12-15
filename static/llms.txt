@@ -8,24 +8,22 @@ Leipzig Gophers is a Go programming language meetup group based in Leipzig, Germ
 
 - **Location**: Leipzig, Germany (hybrid events - in-person and online)
 - **Founded**: 2019
-- **Members**: 841 (as of 2026-04-30)
+- **Members**: 895 (as of 2026-12-15)
 - **Rating**: 4.9 (140+ reviews)
-- **Events**: 50+ meetups organized since inception
+- **Events**: 60+ meetups organized since inception
 - **Meeting Format**: Monthly meetups, summer drinkups, lightning talks, presentations
 - **Topics**: Go programming, cloud-native technologies, distributed systems, AI, performance optimization
 
 ## Next Event
 
-- **Date**: May 26, 2026 at 19:00 CEST
-- **Location**: Basislager Coworking, Leipzig (hybrid)
-- **RSVP**: https://www.meetup.com/Leipzig-Golang/events/
+- **Info** and **RSVP**: https://www.meetup.com/Leipzig-Golang/events/
 
 ## Recent Activities
 
 - Recent meetup summaries: https://golangleipzig.space/tags/summary/
 - Hybrid format: Basislager Leipzig venue + online via Jitsi/Google Meet
 - Tech talks on topics like memory management, Kubernetes security, testing, concurrency
-- Collaborations with local companies (CHECK24, Gridfuse, Sciendis, CodeNotary)
+- Collaborations with various companies (CHECK24, Gridfuse, Sciendis, CodeNotary, OpenCloud, encore.dev, mxmlabs, ardan labs, ...)
 
 ## Community Resources
 
