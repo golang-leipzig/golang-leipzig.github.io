@@ -32,12 +32,6 @@ what they would search for becomes the spec of what to build. While some
 examples of long-horizon tasks exist, the 80% case in 2026 seems to be small
 projects.
 
-
-
-
-
-
-
 ## Misc
 
 * [crossplane](https://www.crossplane.io/), a platform engineering framework
