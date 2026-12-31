@@ -444,14 +444,32 @@ Slack/Discord notifications, ICS subscription tokens per user.
 
 1. **Repository**: new `golang-leipzig/mightygoto` monorepo (A1), or a
    directory inside the existing site repo?
+
+> This is a proof-of-concept, so let's do this as a subdir here; will factor it out later;
+
 2. **Hosting/domain**: do we already control `mightygoto.com` DNS and the
    `api.`/`mail.` subdomains, and is Cloudflare the CDN?
+
+> No, we deal with all these questions later. For the moment, we would like to have a local server, an example client and a way to demo the various flows locally.
+
 3. **Email provider**: Postmark vs. Resend vs. plain SMTP via the VM's
    provider — this decides M1-T2's concrete implementation and the monthly
    cost line.
+
+> For the moment, we need to mock email. We do not have a specific provider yet.
+
 4. **Object storage**: Hetzner Storage Box + CDN, Backblaze B2 + Cloudflare,
    or a provider with an EU region and S3 API?
+
+
+> Let's make it so, that we can switch between s3 and a local cache with ease and start with a local cache (on the filesystem, keeping dependencies low)
+
 5. **Photo quota**: is 5 GB/group the right free limit, or should it be
    per-event?
+
+> Yes, add a configurable quota for a user, e.g. 100MB to start.
+
 6. **Buffer**: is an 8-week calendar acceptable, or should M6 (photos) be
    pushed to a v1.1 release so the core is live in ~6 weeks?
+
+> All fine, we are working on a proof of concept.
