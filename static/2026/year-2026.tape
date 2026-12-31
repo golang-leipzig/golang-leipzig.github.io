@@ -14,7 +14,7 @@ Set Width 1300
 Set Height 820
 Set Padding 20
 Set Theme "Catppuccin Mocha"
-Set TypingSpeed 45ms
+Set TypingSpeed 60ms
 Set WindowBar Colorful
 Set WindowBarSize 36
 Set BorderRadius 8
@@ -42,7 +42,7 @@ Show
 # --- the season as the API sees it ---
 Type "mty event list leipzig-gophers"
 Enter
-Sleep 2.5s
+Sleep 5s
 
 # --- what attendees said about #60 (all 5/5) ---
 Type "clear"
@@ -50,10 +50,10 @@ Enter
 Sleep 300ms
 Type "ID=$(mty event list leipzig-gophers --json | jq -r '.items[3].id')"
 Enter
-Sleep 1s
+Sleep 2s
 Type "mty feedback list $ID"
 Enter
-Sleep 4s
+Sleep 7s
 
 # --- the page itself: date, venue, description, feedback ---
 Type "clear"
@@ -61,7 +61,7 @@ Enter
 Sleep 300ms
 Type "glow -w 100 out/g/leipzig-gophers/nix-go-and-learning-with-llms/index.md"
 Enter
-Sleep 4s
+Sleep 8s
 
 # --- the year in numbers ---
 Type "clear"
@@ -69,4 +69,12 @@ Enter
 Sleep 500ms
 Type "$REPO/demo/year.sh $REPO/demo/data/2026"
 Enter
-Sleep 5s
+Sleep 9s
+
+# --- what this is ---
+Type "clear"
+Enter
+Sleep 300ms
+Type "mty about"
+Enter
+Sleep 12s
