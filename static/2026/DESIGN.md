@@ -762,23 +762,46 @@ become read-only for uploads).
 1. **Naming**: is `mty` acceptable as the CLI binary, and should the UI call
    the entity "meetup" while the API calls it `group`? Alternative: use
    `meetup` end-to-end and accept the collision.
+
+> mty is good, nothing in apt-cache search for that name
+
 2. **RSVP ⇒ membership**: auto-joining a group on first RSVP is convenient
    but makes the member list noisy. Alternative: RSVP without membership, and
    announcements only to explicit members.
+
+> allow RSVP without membership; offer to join group to get notified of upcoming events
+
 3. **Public member lists**: default `listed=true`, or opt-in? Privacy is
    better with opt-in; growth is better with opt-out.
+
+> private by default, but show the member count publicly
+
 4. **Feedback gating**: should feedback require attendance (`going` before
    the event) or be open to any member? Gating reduces abuse but blocks
    honest "I couldn't come, the stream was broken" reports.
+
+> yes, only feedback on event allowed, then the person rsvp'd - the actual attendance we do not track
+
 5. **Account deletion**: keep pseudonymous feedback/photo attribution
    (transparency) or delete everything (simplicity)? This document keeps it
    pseudonymous.
+
+> Keep a pseudonym
+
 6. **Public API**: do we publish the read API as a supported contract in v1
    (with versioning promises) or as an undocumented/internal surface?
+
+> v1 is a public api, if anything substantial changes, we will need a v2
+
 7. **Paid tier scope**: is venue booking in scope for year one at all, or is
    the first paid feature custom domains / private events?
+
+> no, paid tier later; focus on the core functionality first
+
 8. **Multi-region**: out of scope now — confirm that a single EU region is
    acceptable for the foreseeable future.
+
+> allow world-wide events; no limit to EU; for dates, we should default to the users own timezone but make it explicit
 
 ---
 
