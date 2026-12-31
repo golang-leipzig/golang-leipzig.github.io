@@ -51,14 +51,15 @@ flowchart LR
    machine-readable output and deterministic exit codes.
 5. The public site is static HTML on a CDN; TTFB and hosting cost are near
    zero, and the public origin has no attack surface beyond static files.
-6. Operating cost for the free tier stays in the single-digit-euro-per-month
-   range for the platform, scaling roughly linearly with hosted photos.
+6. Operating cost for the free tier stays in the low tens of euros per month
+   (§11.5), scaling roughly linearly with hosted photos, not with users.
 7. EU/GDPR-clean by construction: EU hosting, minimal PII, export and
    deletion are product features, not support tickets.
 
 ### Non-goals (v1)
 
-* Ticketing and payments for attendees (design leaves a seam, no implementation).
+* Ticketing and payments for attendees, plans, billing (design leaves a
+  seam; no implementation in v1).
 * Direct messaging, forums, comment threads, polls.
 * Mobile apps (the CLI is cross-platform; the site is responsive).
 * Federated identity / OAuth logins (email OTP only; a seam for later).
@@ -66,6 +67,8 @@ flowchart LR
 * Real-time anything (no websockets; pages are regenerated on write).
 * Recommendation feeds, search across the platform (only per-group listing
   plus a simple site-wide event index).
+* Geo restrictions: events are worldwide. Nothing in the model assumes a
+  country, currency or language; the *hosting* stays in one EU region.
 
 ### Explicitly deferred but designed for
 
@@ -83,7 +86,7 @@ sync beyond `.ics`, i18n, MCP server wrapper around the CLI.
 | User | Has an account (email + display name) | Join groups, RSVP, give feedback, report content |
 | Member | User joined a group | Same + receives event announcements |
 | Organizer | Member with `organizer` role on a group | Create/edit events, manage members, photos, hide feedback (with audit), open reports, invite co-organizers |
-| Owner | Organizer who created the group | Organizer + delete group, transfer ownership, billing (paid tier) |
+| Owner | Organizer who created the group | Organizer + delete group, transfer ownership (billing: post-v1) |
 | Agent | A program acting with a user's token | Whatever the token's scopes allow; every action is audited as that user |
 
 There is no platform-admin UI in v1. Platform moderation is done through an
@@ -105,8 +108,9 @@ Canonical terms (chosen to avoid confusion with meetup.com):
 **User** — identity is the email address. Everything else is optional.
 
 * `id` (ULID), `email` (unique, normalized), `handle` (unique, required on
-  first public action), `display_name`, `bio?`, `avatar?`, `created_at`,
-  `deleted_at?`, `is_admin`.
+  first public action), `display_name`, `timezone` (IANA, the user's own
+  default for creating events and rendering dates), `bio?`, `avatar?`,
+  `created_at`, `deleted_at?`, `is_admin`.
 * Public pages show `handle` and `display_name`; the email is never exposed,
   not to organizers either (they reach members through the platform).
 
@@ -120,15 +124,16 @@ Canonical terms (chosen to avoid confusion with meetup.com):
 
 **Membership**
 
-* `group_id`, `user_id`, `role`, `joined_at`, `listed` (show me in the member
-  list, default `true`), `notify` (`all` | `none`, default `all`),
-  `left_at?`.
+* `group_id`, `user_id`, `role`, `joined_at`, `listed` (show me in the public
+  member list, **default `false`** — membership is private, the member
+  *count* is public), `notify` (`all` | `none`, default `all`), `left_at?`.
 
 **Event**
 
 * `id`, `group_id`, `slug`, `title`, `description` (markdown),
-  `starts_at` (UTC), `ends_at?` (UTC), `timezone` (IANA, copy of group's at
-  creation, editable), `mode` (`in_person` | `online` | `hybrid`),
+  `starts_at` (UTC), `ends_at?` (UTC), `timezone` (IANA, **explicit and
+  stored**; defaults to the creating user's `timezone`, never silently
+  inherited at render time), `mode` (`in_person` | `online` | `hybrid`),
   `venue` (free-form: name, street, city, postal code, country, geo?),
   `online_url?`, `online_note?`, `capacity?`, `status`
   (`draft` | `published` | `cancelled`), `published_at?`, `created_by`,
@@ -152,6 +157,8 @@ Canonical terms (chosen to avoid confusion with meetup.com):
   `removed`), `created_at`.
 * Only organizers upload in v1. Images are stripped of EXIF, re-encoded and
   reduced to three variants (320, 960, 1920 px wide; WebP + JPEG fallback).
+* Photos may carry geotags in EXIF from the camera; stripping EXIF is also a
+  privacy measure for attendees visible in pictures.
 
 **Feedback** — the reputation signal.
 
@@ -197,8 +204,10 @@ Canonical terms (chosen to avoid confusion with meetup.com):
   `id`, `kind`, `payload`, `run_after`, `attempts`, `last_error`,
   `completed_at?`.
 * `slug_history`: `entity`, `old_slug`, `entity_id` → 301 redirects.
-* `group_plan` (paid tier seam): `group_id`, `plan` (`free` | `pro`),
-  `valid_until?`, `features` (JSON overrides).
+* (post-v1) `group_plan`: `group_id`, `plan` (`free` | `pro`),
+  `valid_until?`, `features` (JSON overrides). Not part of the v1 schema;
+  a future additive migration. v1 code keeps the `can(group, feature)` call
+  site but reads only a constant `free` plan.
 
 ### 4.2 Relationships
 
@@ -228,8 +237,16 @@ sequenceDiagram
   U->>A: POST /auth/request-code {email}
   A->>A: rate-limit per email+IP, create code (10 min TTL)
   A->>M: send 6-digit code (and magic link for humans)
-  U->>A: POST /auth/verify {email, code} → session cookie + opaque token
+  U->>A: POST /auth/verify {email, code, timezone} → session + token
   A->>U: Set-Cookie (24 h) ; CLI stores token in config file (0600)
+```
+
+```
+user.timezone is set on first verification from the client hint
+(CLI: local IANA zone; browser: Intl.DateTimeFormat().resolvedOptions()),
+editable with `mty me set --tz`. It is only a *default*: every event
+carries its own explicit timezone, because events may be anywhere in the
+world and two users may sit in different zones.
 ```
 
 * Codes: 6 digits, hashed at rest (HMAC-SHA256 with server secret), constant
@@ -282,10 +299,13 @@ sequenceDiagram
 ### 5.5 RSVP / un-RSVP
 
 * `mty rsvp <event>` → `going`; `mty unrsvp <event>` → `not_going`.
-* RSVP requires group membership? Decision: **no** — RSVP implies membership
-  (auto-join with `notify=all` silently, since event interest == group
-  interest). Documented in the CLI output. Un-RSVP does not leave the group.
-* If `capacity` is set (paid tier, later), overflow goes to `waitlist`.
+* RSVP does **not** create a membership. A non-member may RSVP; the response
+  carries `suggest_join: true` and the CLI prints "join `<group>` to be
+  notified about new events". Announcements go to members only, so the
+  conversion happens by an explicit `mty group join`, never silently.
+* Un-RSVP does not affect membership, and leaving a group does not delete
+  the RSVP row (attendance history stays intact).
+* If `capacity` is set (post-v1), overflow goes to `waitlist`.
 
 ### 5.6 Photos
 
@@ -337,7 +357,7 @@ and is the contract the CLI is generated against.
   or slug, similarly events).
 * **Times**: RFC 3339 in UTC (`2026-02-19T18:00:00Z`) plus `timezone` field.
   Clients format for display. No naive local timestamps anywhere.
-* **Money** (paid tier): integer minor units + ISO 4217 code.
+* **Money** (post-v1, paid tier): integer minor units + ISO 4217 code.
 * **Pagination**: cursor, `?limit=50&cursor=...`, `{"items": [...], "next": "..."}`.
   Offset pagination is not offered.
 * **Errors**: RFC 9457 `application/problem+json` with `type`, `title`,
@@ -349,8 +369,11 @@ and is the contract the CLI is generated against.
   passes `--if-match` when scripting long workflows.
 * **Rate limits**: token bucket per token/IP; responses carry
   `RateLimit-Limit/Remaining/Reset`; `429` with `Retry-After`.
-* **Versioning**: path version. Additive changes only within v1; removals
-  announced 90 days ahead, documented in `CHANGELOG.md`.
+* **Versioning**: path version. v1 is a **public, supported contract** for
+  the documented endpoints (both read and write). Additive changes only
+  within v1; any breaking change (removal, type change, semantic change)
+  ships as `/api/v2` and the CLI switches over, with v1 served read-only for
+  at least 6 months. Changes are listed in `CHANGELOG.md`.
 * **CORS**: not needed for the site (same-origin not required, site is
   static). Enabled read-only for `mightygoto.com` only, for future embeds.
 * **CSRF**: cookie-authenticated mutations require `X-Mightygoto-CSRF`
@@ -379,7 +402,7 @@ POST   /groups
 GET    /groups/{group}
 PATCH  /groups/{group}
 DELETE /groups/{group}
-GET    /groups/{group}/members      public: handle+display_name only
+GET    /groups/{group}/members      public: opted-in handles only + count
 POST   /groups/{group}/join
 DELETE /groups/{group}/join
 GET    /groups/{group}/invites
@@ -480,6 +503,7 @@ One static Go binary per platform (linux/amd64+arm64, darwin, windows),
 
 ```
 mty login | logout | whoami | token create|list|revoke
+mty me show|set                       (display name, handle, timezone, bio)
 mty group create|list|show|update|delete
 mty group join|leave|members|invite
 mty event create|list|show|update|publish|cancel|delete
@@ -489,6 +513,7 @@ mty report add|list|resolve
 mty album create|list|show|delete
 mty photo add|list|delete
 mty site export --to DIR            (render locally, read-only)
+mty admin reports list|resolve      (admin scope)
 mty doctor                          (config, connectivity, token validity)
 mty version
 ```
@@ -513,10 +538,15 @@ $ mty attendees 01J8... --json | jq '.data.counts'
   framework). At most ~10 KB of vanilla JS for the photo lightbox and
   "copy link" — everything else works without JS.
 * Pages: home (upcoming events across groups), group page (description,
-  upcoming/past events, members, albums), event page (details, map link,
-  RSVP link → API/CLI instructions, feedback), album/photo viewer,
-  report form (POSTs to API from the browser with a CSRF token; the only
-  interactive page — it is a static page calling the API), 404.
+  upcoming/past events, member *count*, opted-in member handles, albums),
+  event page (details, map link, RSVP link → API/CLI instructions, feedback),
+  album/photo viewer, report form (POSTs to API from the browser with a CSRF
+  token; the only interactive page — it is a static page calling the API), 404.
+* **Dates are rendered in the event's own timezone and labeled as such**
+  (`Thu 19 Feb 2026, 19:00 CET`). A 300-byte inline script additionally
+  shows the visitor's local time next to it; a `<time datetime>` element
+  carries the UTC value so agents, screen readers and calendar clients do not
+  need the script. No timezone information is ever guessed server-side.
 * Machine surfaces: `sitemap.xml`, `robots.txt`, `feed.xml`, `.ics` per
   group/site, JSON-LD `schema.org/Event` on event pages (SEO without JS),
   `llms.txt` pointing at public API docs.
@@ -702,10 +732,16 @@ concurrency grows. At 1 TB photos the bill is ~25–30 EUR — still covered by 
 handful of paid groups. Cost is designed to be flat, not per-user, so the
 free tier stays free.
 
-### 11.6 Paid tier (monetization seam)
+### 11.6 Paid tier (post-v1, out of scope)
 
-Feature gating is server-side via `group_plan` + a small entitlement check
-(`can(group, "custom_domain")`). No separate code path.
+**Not implemented in v1.** The design keeps two cheap seams so it can be added
+without refactoring: (a) a `can(group, feature)` call site in the authorization
+layer, backed by a constant `free` plan in v1; (b) `group_plan` arrives as an
+additive migration. No billing code, no Stripe dependency, no plan checks in
+handlers, no paid features in the UI until the core is proven.
+
+For the record, the intended split once it exists — the free tier remains the
+whole product for community meetups:
 
 Free forever: unlimited events, members, RSVPs, feedback, 5 GB photos/group,
 themes, `.ics`, API access.
@@ -719,9 +755,10 @@ handling via Stripe). Booking is deliberately out of v1 because it is the
 only part that needs contracts with venues; the design keeps it as a
 module that consumes the same `Event` entity.
 
-Billing: Stripe Checkout + webhook, `group_plan.valid_until` as source of
-truth, grace period 7 days, downgrade never deletes data (over-quota groups
-become read-only for uploads).
+When it is built, billing would be Stripe Checkout + webhook, with
+`group_plan.valid_until` as the source of truth, a 7-day grace period, and
+downgrades that never delete data (over-quota groups become read-only for
+uploads).
 
 ---
 
@@ -741,7 +778,7 @@ become read-only for uploads).
 
 ---
 
-## 13. Risks and open questions
+## 13. Risks and resolved decisions
 
 ### Risks
 
@@ -757,76 +794,31 @@ become read-only for uploads).
 | Litestream/vendor lock-in of static output | Low | `mty site export` produces plain HTML for self-hosting |
 | Agent misuse (bulk edits, accidental mass mail) | Medium | Announcement throttling, dry-run, scopes, audit, mass-mail circuit breaker (> 500 recipients/hour needs `--confirm-bulk`) |
 
-### Open questions (for the human reviewer)
+### Resolved decisions (review round 1, 2026-01)
 
-1. **Naming**: is `mty` acceptable as the CLI binary, and should the UI call
-   the entity "meetup" while the API calls it `group`? Alternative: use
-   `meetup` end-to-end and accept the collision.
+All eight questions from the first draft are answered. The answers are now
+normative and reflected throughout this document; the plan implements them.
 
-> mty is good, nothing in apt-cache search for that name
+| # | Question | Decision |
+| --- | --- | --- |
+| 1 | CLI name / entity naming | `mty` confirmed (name free; nothing in `apt-cache`). Entity stays `group` in code and API; "meetup" is a UI synonym only. |
+| 2 | RSVP vs. membership | **RSVP without membership.** After an RSVP the CLI/API suggests joining the group to get notified; announcements go to members only. |
+| 3 | Public member lists | **Private by default** (`listed=false`). Member *count* is public; handles only for members who opt in. |
+| 4 | Feedback gating | Feedback is allowed only for users with a `going` RSVP on that event. Actual attendance is **not** tracked, so the RSVP is the only gate. |
+| 5 | Account deletion | **Keep a pseudonym.** Feedback and photo attribution survive deletion attached to an opaque deleted-user id; no PII remains. |
+| 6 | Public API | **v1 is a public, supported contract.** Any substantial change requires a v2 (see §6.1). |
+| 7 | Paid tier | **Post-v1.** Core functionality first; billing, entitlements, custom domains and venue booking are out of scope for this cycle. |
+| 8 | Geography / timezones | **Worldwide events, no EU-only restriction** (hosting stays in one EU region). Event times are always stored with an explicit IANA timezone; the creating user's own timezone is only the *default*, and pages label the timezone visibly. |
 
-2. **RSVP ⇒ membership**: auto-joining a group on first RSVP is convenient
-   but makes the member list noisy. Alternative: RSVP without membership, and
-   announcements only to explicit members.
+## 14. Implementation plan
 
-> allow RSVP without membership; offer to join group to get notified of upcoming events
+The milestone sketch in the previous draft has been promoted to a detailed
+plan with tasks, acceptance criteria, file layout and a traceability matrix:
 
-3. **Public member lists**: default `listed=true`, or opt-in? Privacy is
-   better with opt-in; growth is better with opt-out.
+> **[PLAN.md](./PLAN.md)** — milestones M0–M7, ~30 person-days, no paid tier.
 
-> private by default, but show the member count publicly
-
-4. **Feedback gating**: should feedback require attendance (`going` before
-   the event) or be open to any member? Gating reduces abuse but blocks
-   honest "I couldn't come, the stream was broken" reports.
-
-> yes, only feedback on event allowed, then the person rsvp'd - the actual attendance we do not track
-
-5. **Account deletion**: keep pseudonymous feedback/photo attribution
-   (transparency) or delete everything (simplicity)? This document keeps it
-   pseudonymous.
-
-> Keep a pseudonym
-
-6. **Public API**: do we publish the read API as a supported contract in v1
-   (with versioning promises) or as an undocumented/internal surface?
-
-> v1 is a public api, if anything substantial changes, we will need a v2
-
-7. **Paid tier scope**: is venue booking in scope for year one at all, or is
-   the first paid feature custom domains / private events?
-
-> no, paid tier later; focus on the core functionality first
-
-8. **Multi-region**: out of scope now — confirm that a single EU region is
-   acceptable for the foreseeable future.
-
-> allow world-wide events; no limit to EU; for dates, we should default to the users own timezone but make it explicit
-
----
-
-## 14. Milestone sketch (input to PLAN)
-
-Not a plan, just the seam where the PLAN picks up:
-
-1. **M0 – Skeleton**: repo layout, config, SQLite migrations, `mtyd`
-   health endpoints, CI (build, test, vet, govulncheck), CLI skeleton with
-   `--json` and exit codes.
-2. **M1 – Identity**: OTP login, sessions, tokens, `me` endpoints,
-   `mty login/whoami/token`.
-3. **M2 – Groups & events**: CRUD, publish/cancel, slugs/redirects, audit log.
-4. **M3 – Static site**: templates, renderer + outbox, CDN publish, `.ics`,
-   RSS, JSON-LD, `site export`.
-5. **M4 – Membership & mail**: join/leave, invites, announcement and
-   cancellation mails, unsubscribe, bounce handling.
-6. **M5 – RSVP & feedback**: RSVP, feedback with hide/reply, reports queue.
-7. **M6 – Photos**: presigned upload, processing, albums, gallery, quotas.
-8. **M7 – Hardening**: rate limits, load test, restore drill, privacy pages,
-   data export/deletion, docs (`AGENTS.md`, OpenAPI, CLI help JSON).
-9. **M8 – Paid tier**: plans, entitlements, Stripe, custom domains, exports.
-
-Each milestone is shippable and leaves the production system in a coherent
-state; the site is public from M3 onward.
+The design document stays the source of truth for *what* is built; the plan
+owns *in which order, by whom, and how it is verified*.
 
 ---
 
@@ -843,6 +835,13 @@ state; the site is public from M3 onward.
 * **DES-007**: CLI is the primary client and must be fully agent-operable
   (`--json`, non-interactive, stable exit codes, `--dry-run`).
 * **DES-008**: Presigned direct uploads; the API never proxies photo bytes.
-* **DES-009**: One VM, one binary, one region.
+* **DES-009**: One VM, one binary, one region (EU hosting; events worldwide).
 * **DES-010**: The paid tier gates features, never data; downgrades are
-  non-destructive.
+  non-destructive. *Deferred to post-v1; v1 ships free-only with the
+  entitlement call site in place.*
+* **DES-011**: RSVP is independent of membership; joining is an explicit,
+  separate action.
+* **DES-012**: Membership is private by default; member counts are public.
+* **DES-013**: Every event carries an explicit IANA timezone; the user's
+  timezone is only a default and is always labeled in the UI.
+* **DES-014**: Account deletion keeps a pseudonym, never PII.
