@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>2026 on Leipzig Gophers</title>
+    <link>https://golangleipzig.space/tags/2026/</link>
+    <description>Recent content in 2026 on Leipzig Gophers</description>
+    <generator>Hugo</generator>
+    <language>en-us</language>
+    <lastBuildDate>Thu, 31 Dec 2026 18:00:00 +0100</lastBuildDate>
+    <atom:link href="https://golangleipzig.space/tags/2026/index.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>2026</title>
+      <link>https://golangleipzig.space/posts/2026/</link>
+      <pubDate>Thu, 31 Dec 2026 18:00:00 +0100</pubDate>
+      <guid>https://golangleipzig.space/posts/2026/</guid>
+      <description>&lt;h2 id=&#34;the-end&#34;&gt;The End&lt;/h2&gt;&#xA;&lt;p&gt;2026 was the year everything changed. A good part of the software profession&#xA;moved from writing code by hand to writing code with models and agents (see for&#xA;example &lt;a href=&#34;https://survey.stackoverflow.co/2026/ai/data#ai-usage&#34;&gt;SO survey 2026&lt;/a&gt;, &lt;a href=&#34;https://homes.cs.washington.edu/~reshabh/posts/exponential-rise-of-agent-instruction-files-fig1-agents-md-growth.png&#34;&gt;AGENTS.md files on GH&lt;/a&gt;, &amp;hellip;).&#xA;The cost of producing working code is rushing to zero and software is&#xA;floodfilling the world. Furthermore, as we noted in the &lt;a href=&#34;https://golangleipzig.space/posts/meetup-rust-x-go-everything-is-open-source/&#34;&gt;Rust x&#xA;Go&lt;/a&gt;&#xA;&lt;a href=&#34;https://golangleipzig.space/posts/meetup-rust-x-go-everything-is-open-source-wrapup/&#34;&gt;meetup&lt;/a&gt;: everything&#xA;is becoming open source.&lt;/p&gt;&#xA;&lt;p&gt;Go is a great language, but not one, which you need to learn explicitly in&#xA;order to write and deploy small to moderately complex Go applications; except, maybe,&#xA;if you worry about technology-driven skill degradation (&lt;a href=&#34;https://dl.acm.org/doi/pdf/10.1145/3822165.3822168&#34;&gt;TDSD&lt;/a&gt;).&lt;/p&gt;</description>
+    </item>
+  </channel>
+</rss>
