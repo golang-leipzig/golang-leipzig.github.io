@@ -5,7 +5,7 @@ draft: false
 
 We're hosting a [Go](https://go.dev/) [Meetup in
 Leipzig](https://www.meetup.com/de-DE/leipzig-golang/) and have organized over
-60 events so far, nine in [2025](/posts/2025/). We are currently planning events for 2027.
+60 events so far, six in [2026](/posts/2026/). We are currently planning events for 2027.
 <!-- [two more events](https://www.meetup.com/leipzig-golang/events/) in 2026. -->
 
 If you have an idea for a presentation, please [let us know](/proposals/).
